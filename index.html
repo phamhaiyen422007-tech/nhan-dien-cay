@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>AI nhận diện cây & đất</title>
+</head>
+
+<body>
+  <h2>🤖 AI phân tích cây & đất</h2>
+
+  <input type="file" id="imageUpload">
+  <p id="status">Trạng thái: chưa có ảnh</p>
+  <p id="result"></p>
+
+  <script>
+    const input = document.getElementById("imageUpload");
+
+    input.addEventListener("change", function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      document.getElementById("status").innerHTML = "⏳ Đang phân tích...";
+
+      const img = new Image();
+      const reader = new FileReader();
+
+      reader.onload = function(event) {
+        img.src = event.target.result;
+      };
+
+      img.onload = function() {
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+
+        canvas.width = img.width;
+        canvas.height = img.height;
+        ctx.drawImage(img, 0, 0);
+
+        const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+
+        let green = 0;
+        let yellow = 0;
+        let dark = 0;
+        let drySoil = 0;
+        let wetSoil = 0;
+        let total = 0;
+
+        for (let i = 0; i < data.length; i += 4) {
+          let r = data[i];
+          let g = data[i + 1];
+          let b = data[i + 2];
+
+          if (r < 30 && g < 30 && b < 30) continue;
+
+          total++;
+
+          // cây xanh
+          if (g > r && g > b) green++;
+
+          // lá vàng
+          else if (r > 150 && g > 150 && b < 100) yellow++;
+
+          // úng (tối)
+          else if (b > r && b > g) dark++;
+
+          // đất khô (nâu sáng)
+          else if (r > 140 && g > 100 && b < 80) drySoil++;
+
+          // đất ẩm (nâu tối)
+          else if (r > 80 && r < 140 && g > 60 && g < 100 && b < 80) wetSoil++;
+        }
+
+        let result = "";
+
+        if (green / total > 0.4) {
+          result += "🌱 Cây khỏe\n- Lá xanh tốt\n\n";
+        } 
+        else if (yellow / total > 0.2) {
+          result += "🍂 Cây có dấu hiệu khô\n- Lá vàng\n\n";
+        } 
+        else if (dark / total > 0.2) {
+          result += "💧 Cây có dấu hiệu úng\n\n";
+        } 
+        else {
+          result += "⚠️ Cây bình thường / khó xác định\n\n";
+        }
+
+        // phần đất
+        if (drySoil / total > 0.15) {
+          result += "🌵 Đất khô\n- Thiếu nước\n- Cần tưới thêm";
+        } 
+        else if (wetSoil / total > 0.15) {
+          result += "💧 Đất ẩm\n- Độ ẩm ổn định hoặc hơi ướt";
+        } 
+        else {
+          result += "🌍 Không xác định rõ tình trạng đất";
+        }
+
+        document.getElementById("status").innerHTML = "✅ Phân tích xong";
+        document.getElementById("result").innerText = result;
+      };
+
+      reader.readAsDataURL(file);
+    });
+  </script>
+</body>
+</html>
